@@ -6,7 +6,7 @@ on:
       tag:
         description: Official Codex release tag
         required: true
-        default: rust-v0.171.0
+        default: rust-v0.173.0
 
 permissions:
   contents: read
@@ -25,9 +25,20 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
       LIBSQLITE3_FLAGS: SQLITE_DISABLE_INTRINSIC
     steps:
+      - name: Select patch baseline for the requested release
+        id: patch
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^rust-v(\d+\.\d+\.\d+)$') { throw 'Expected a stable Codex release tag' }
+          $ref = if ([version]$Matches[1] -ge [version]'0.173.0') {
+            'd15ab2e54d8e7c593214058426259bee8fc83f0a'
+          } else {
+            '932eca1267d3f2b5004b896f92eb669b7a8bb525'
+          }
+          "ref=$ref" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          ref: feature/project-session-filter
+          ref: ${{ steps.patch.outputs.ref }}
           fetch-depth: 2
           persist-credentials: false
 
